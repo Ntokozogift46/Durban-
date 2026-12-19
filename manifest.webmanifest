@@ -1,0 +1,9 @@
+{
+  "name": "Coloring Book Robot",
+  "short_name": "Book Robot",
+  "description": "A coloring book planner, publishing center, and creator dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffdf6",
+  "theme_color": "#ffc933"
+}

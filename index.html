@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Coloring Book Robot</title>
+  <meta name="description" content="A coloring book prompt planner, launch checklist, and income tracker.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#fffdf6; --surface:#fff; --ink:#23202b; --muted:#6b6577;
+      --line:#23202b; --blue:#2f6fed; --yellow:#ffc933; --green:#2fa56a;
+      --red:#e5484d; --onblue:#fff;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg:#1b1922; --surface:#26232f; --ink:#f6f2e8; --muted:#a9a3b7;
+        --line:#f6f2e8; --blue:#6a9bff; --yellow:#ffd25a; --green:#4cc486;
+        --red:#ff7478; --onblue:#14121a;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:#1b1922; --surface:#26232f; --ink:#f6f2e8; --muted:#a9a3b7;
+      --line:#f6f2e8; --blue:#6a9bff; --yellow:#ffd25a; --green:#4cc486;
+      --red:#ff7478; --onblue:#14121a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Nunito,system-ui,sans-serif}
+    main{max-width:680px;margin:auto;padding:20px 16px 48px}
+    h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;margin:8px 0 4px}
+    h2{font:800 21px "Baloo 2",system-ui,sans-serif;margin:0 0 10px}
+    h3{font:800 17px "Baloo 2",system-ui,sans-serif;margin:12px 0 4px}
+    .sub{color:var(--muted);margin:0 0 16px}
+    .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .theme{border:2px solid var(--line);border-radius:50%;width:38px;height:38px;background:var(--surface);color:var(--ink);font-size:18px;cursor:pointer;flex:none}
+    .tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 5px;margin-bottom:16px}
+    .tab{flex:0 0 auto;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);padding:8px 13px;font:700 15px Nunito,sans-serif;cursor:pointer}
+    .tab[aria-selected="true"]{background:var(--yellow);color:#23202b}
+    .panel{display:none;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:16px}
+    .panel.on{display:block}
+    label{display:block;font-weight:700;margin:12px 0 4px}
+    input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px}
+    textarea{min-height:100px;resize:vertical}
+    button.go{font:800 17px "Baloo 2",sans-serif;background:var(--blue);color:var(--onblue);border:2px solid var(--line);border-radius:10px;padding:10px 18px;margin-top:12px;cursor:pointer}
+    button.alt{font:700 14px Nunito,sans-serif;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+    :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .p{border-top:1px dashed var(--muted);padding:10px 0;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .p span{font-size:14px}
+    ul.chk{list-style:none;margin:0;padding:0}
+    .chk li{padding:8px 0;border-top:1px dashed var(--muted)}
+    .chk label{display:flex;gap:10px;margin:0;font-weight:400;align-items:flex-start}
+    .chk input{width:22px;height:22px;flex:none;accent-color:var(--green)}
+    .done{text-decoration:line-through;color:var(--muted)}
+    .bar{height:12px;border:2px solid var(--line);border-radius:99px;overflow:hidden;margin:8px 0 12px}
+    .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+    .tot{font:800 30px "Baloo 2",sans-serif;color:var(--green)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    td,th{text-align:left;padding:7px 4px;border-top:1px dashed var(--muted)}
+    .note{background:var(--bg);border-left:6px solid var(--yellow);padding:8px 12px;border-radius:6px;margin:12px 0 0;font-size:14px}
+    .msg{color:var(--muted);font-size:14px;min-height:20px}
+    .block{margin-top:12px;border-top:1px dashed var(--muted);padding-top:10px}
+    .block pre{white-space:pre-wrap;margin:6px 0;font:400 14px/1.5 Nunito,sans-serif}
+    .book{border-top:1px dashed var(--muted);padding:10px 0}
+    .book strong{display:block}
+    .book small{color:var(--muted)}
+    .resource-tools{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    .resource-tools input{flex:1}
+    .resource-tools select{width:auto}
+    .resources{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .resource{border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+    .resource small{display:block;color:var(--muted);margin-bottom:4px}
+    .resource a{color:var(--blue);font-weight:800;text-decoration:none}
+    .resource a:hover{text-decoration:underline}
+    .plugin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .plugin{border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+    .plugin-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+    .plugin-name{font:800 17px "Baloo 2",sans-serif}
+    .badge{border:1px solid var(--green);border-radius:999px;color:var(--green);font-size:12px;font-weight:800;padding:2px 7px;white-space:nowrap}
+    .badge.pending{border-color:var(--muted);color:var(--muted)}
+    .plugin p{font-size:13px;margin:5px 0 8px}
+    .plugin.connected{border-color:var(--green)}
+    .automation-grid,.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .platform,.task{border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+    .platform.connected{border-color:var(--green)}
+    .platform-name{font:800 17px "Baloo 2",sans-serif}
+    .status{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 7px;border:1px solid var(--muted);color:var(--muted)}
+    .status.ready{border-color:var(--green);color:var(--green)}
+    .task strong{display:block}
+    .task small{color:var(--muted)}
+    @media(max-width:480px){.row,.resources,.plugin-grid,.automation-grid,.task-grid{grid-template-columns:1fr}.tabs{margin-right:-16px}.p{flex-direction:column}.resource-tools{align-items:stretch;flex-direction:column}.resource-tools select{width:100%}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Coloring Book Robot</h1><p class="sub">Writes your prompts, tracks launches, and logs income.</p></div>
+    <button class="theme" id="theme" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="prompts">Page prompts</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="launch">Launch checklist</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="income">Income</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="video">Video scripts</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="tools">Tools</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="affiliate">Affiliate</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="resources">Resources</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="integrations">Plugins</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="automation">Publishing</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="books">My books</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="share">Share</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="rules">Rules</button>
+  </div>
+
+  <section class="panel on" id="prompts">
+    <h2>Make 30 page prompts</h2>
+    <label for="themeSelect">Book theme</label><select id="themeSelect"></select>
+    <label for="age">Age group</label>
+    <select id="age">
+      <option>ages 2-4, extra thick lines, one big subject</option>
+      <option selected>ages 3-6, thick lines, simple shapes</option>
+      <option>ages 6-9, medium lines, a little background</option>
+    </select>
+    <label for="custom">Your own subjects (one per line, optional)</label>
+    <textarea id="custom" placeholder="friendly bunny&#10;rainbow&#10;cupcake"></textarea>
+    <button class="go" id="generate">Write prompts</button>
+    <p class="msg" id="promptMsg"></p><div id="promptOut"></div>
+    <div class="note">Paste prompts into an image tool. Check your tool's commercial-use terms.</div>
+  </section>
+
+  <section class="panel" id="launch">
+    <h2>Launch checklist</h2><div class="bar"><i id="launchBar"></i></div>
+    <p class="msg" id="launchText"></p><ul class="chk" id="launchList"></ul>
+  </section>
+
+  <section class="panel" id="income">
+    <h2>Income tracker</h2><div class="tot" id="total">$0.00</div><p class="msg" id="net"></p>
+    <div class="row">
+      <div><label for="source">Source</label><select id="source"><option>Amazon KDP</option><option>Etsy</option><option>YouTube ads</option><option>Affiliate</option><option>Expense</option></select></div>
+      <div><label for="amount">Amount</label><input id="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+    </div>
+    <label for="date">Date</label><input id="date" type="date">
+    <button class="go" id="addIncome">Add entry</button><p class="msg" id="incomeMsg"></p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Source</th><th>Amount</th><th></th></tr></thead><tbody id="incomeRows"></tbody></table></div>
+    <div class="note">Stored only in this browser. Keep bank details out of this page.</div>
+  </section>
+
+  <section class="panel" id="video">
+    <h2>Video script and listing</h2>
+    <label for="colorSubject">What are you coloring?</label><input id="colorSubject" placeholder="a friendly lion">
+    <label for="supply">Supply you recommend (optional)</label><input id="supply" placeholder="washable crayons">
+    <label for="bookLink">Your book link (optional)</label><input id="bookLink" placeholder="paste your book link">
+    <button class="go" id="makeVideo">Write script and captions</button>
+    <button class="go" id="makeListing" style="background:var(--yellow);color:#23202b">Write book listing</button>
+    <div id="videoOut"></div>
+  </section>
+
+  <section class="panel" id="tools">
+    <h2>Royalty calculator</h2>
+    <div class="row">
+      <div><label for="price">List price ($)</label><input id="price" type="number" min="0" step="0.01" placeholder="7.99"></div>
+      <div><label for="printCost">Printing cost ($)</label><input id="printCost" type="number" min="0" step="0.01" placeholder="from KDP"></div>
+    </div>
+    <button class="go" id="calcRoyalty">Calculate royalty</button><div id="royaltyOut" class="msg"></div>
+    <h2 style="margin-top:24px">30-day posting calendar</h2><button class="go" id="makeCalendar">Build my calendar</button><div id="calendarOut"></div>
+    <h2 style="margin-top:24px">Bundle planner</h2>
+    <div class="row">
+      <div><label for="bundleCount">Books in bundle</label><input id="bundleCount" type="number" min="2" value="3"></div>
+      <div><label for="bundlePrice">Price each ($)</label><input id="bundlePrice" type="number" min="0" step="0.01" placeholder="4.99"></div>
+    </div>
+    <label for="bundleDiscount">Bundle discount (%)</label><input id="bundleDiscount" type="number" min="0" max="90" value="20">
+    <button class="go" id="planBundle">Plan bundle</button><div id="bundleOut" class="msg"></div>
+
+    <h2 style="margin-top:24px">Monetization setup</h2>
+    <p class="sub">Use official dashboards to complete registration and confirm eligibility.</p>
+    <ul class="chk">
+      <li><label><input type="checkbox" id="monoKdp">Registered with Amazon KDP and confirmed publishing rights</label></li>
+      <li><label><input type="checkbox" id="monoYoutube">Reviewed YouTube monetization eligibility in YouTube Studio</label></li>
+      <li><label><input type="checkbox" id="monoKids">Reviewed kids-content, privacy, and disclosure settings</label></li>
+      <li><label><input type="checkbox" id="monoTax">Completed tax and payout details only in official dashboards</label></li>
+      <li><label><input type="checkbox" id="monoAffiliate">Registered for each affiliate program separately and reviewed commissions</label></li>
+      <li><label><input type="checkbox" id="monoRights">Confirmed original art, fonts, music, and cover rights</label></li>
+    </ul>
+    <div class="resource-tools" style="margin-top:10px">
+      <a class="alt" href="https://kdp.amazon.com/" target="_blank" rel="noopener" style="text-decoration:none">Register for KDP</a>
+      <a class="alt" href="https://studio.youtube.com/" target="_blank" rel="noopener" style="text-decoration:none">Open YouTube Studio</a>
+      <a class="alt" href="https://affiliate-program.amazon.com/" target="_blank" rel="noopener" style="text-decoration:none">Join Amazon Associates</a>
+      <a class="alt" href="https://www.etsy.com/sell" target="_blank" rel="noopener" style="text-decoration:none">Open Etsy seller setup</a>
+    </div>
+    <div class="note">No platform is automatically approved. Eligibility, payouts, monetization, affiliate enrollment, and publishing rights are controlled by each official service.</div>
+    <button class="go" id="buildSalesPlan">Build book-sales plan</button>
+    <div id="salesPlanOut" class="msg"></div>
+
+    <h2 style="margin-top:24px">Audience and payout allocator</h2>
+    <p class="sub">Enter numbers from each official dashboard; never enter passwords or bank details here.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Platform</th><th>Views</th><th>Revenue ($)</th><th>Share</th></tr></thead>
+        <tbody>
+          <tr><td>YouTube</td><td><input id="ytViews" type="number" min="0" value="0" style="padding:6px"></td><td><input id="ytRevenue" type="number" min="0" step="0.01" value="0" style="padding:6px"></td><td id="ytShare">$0.00</td></tr>
+          <tr><td>Facebook</td><td><input id="fbViews" type="number" min="0" value="0" style="padding:6px"></td><td><input id="fbRevenue" type="number" min="0" step="0.01" value="0" style="padding:6px"></td><td id="fbShare">$0.00</td></tr>
+          <tr><td>TikTok</td><td><input id="ttViews" type="number" min="0" value="0" style="padding:6px"></td><td><input id="ttRevenue" type="number" min="0" step="0.01" value="0" style="padding:6px"></td><td id="ttShare">$0.00</td></tr>
+          <tr><td><strong>Total</strong></td><td id="audienceViews">0</td><td id="audienceRevenue">$0.00</td><td id="audienceShare">100%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="go" id="calculateAudience">Calculate allocation</button>
+    <button class="alt" id="openPayoutPlatforms" style="margin-left:6px">Open official payout pages</button>
+    <div class="note">This app can calculate allocations and prepare links, but it cannot initiate payouts or withdraw funds. Withdrawal eligibility and approval are controlled by each platform.</div>
+  </section>
+
+  <section class="panel" id="affiliate">
+    <h2>Autopilot routine</h2><div class="bar"><i id="autoBar"></i></div><ul class="chk" id="autoList"></ul>
+    <h2 style="margin-top:24px">Distribution strategy</h2>
+    <label for="campaignTitle">Campaign title</label>
+    <input id="campaignTitle" placeholder="Farm coloring book launch">
+    <div class="row">
+      <div><label for="campaignBook">Book or product</label><input id="campaignBook" placeholder="Farm Coloring Book"></div>
+      <div><label for="campaignUrl">Book or affiliate link</label><input id="campaignUrl" placeholder="https://..."></div>
+    </div>
+    <label for="campaignChannels">Channels</label>
+    <select id="campaignChannels" multiple size="5">
+      <option selected>YouTube</option><option selected>TikTok</option><option selected>Facebook</option><option selected>Amazon</option><option>GitHub Pages</option>
+    </select>
+    <button class="go" id="buildCampaign">Build 30-day campaign</button>
+    <div id="campaignOut" class="msg"></div>
+    <div class="note">The campaign only creates approval-ready tasks. It does not auto-post or collect credentials.</div>
+
+    <h2 style="margin-top:24px">GitHub automation authorization</h2>
+    <div class="row">
+      <div><label for="githubRepository">Repository</label><input id="githubRepository" placeholder="owner/repository"></div>
+      <div><label for="githubBranch">Branch</label><input id="githubBranch" value="main"></div>
+    </div>
+    <ul class="chk">
+      <li><label><input type="checkbox" id="githubOwnerApproval">Repository owner granted deployment or publishing approval</label></li>
+      <li><label><input type="checkbox" id="githubProtectedBranch">Branch protection and required reviews have been configured</label></li>
+      <li><label><input type="checkbox" id="githubSecrets">Secrets are stored in GitHub Actions, never in this app</label></li>
+    </ul>
+    <button class="alt" id="openGitHubAuth">Open GitHub app and Actions settings</button>
+
+    <h2 style="margin-top:24px">Earnings estimator</h2>
+    <div class="row">
+      <div><label for="views">Views per month</label><input id="views" type="number" min="0" value="5000"></div>
+      <div><label for="clickRate">Link click rate (%)</label><input id="clickRate" type="number" min="0" step="0.1" value="2"></div>
+      <div><label for="buyRate">Buy rate after click (%)</label><input id="buyRate" type="number" min="0" step="0.1" value="3"></div>
+      <div><label for="orderValue">Average order ($)</label><input id="orderValue" type="number" min="0" step="0.01" value="25"></div>
+    </div>
+    <label for="commission">Commission rate (%)</label><input id="commission" type="number" min="0" step="0.1" value="4">
+    <button class="go" id="estimate">Estimate</button><div id="estimateOut" class="msg"></div>
+    <h2 style="margin-top:24px">Link tracker</h2>
+    <label for="linkProduct">Product</label><input id="linkProduct" placeholder="Washable crayons">
+    <label for="linkProgram">Program</label><input id="linkProgram" placeholder="Amazon Associates">
+    <label for="linkUrl">Your affiliate link</label><input id="linkUrl" placeholder="paste your link">
+    <button class="go" id="saveLink">Save link</button><p class="msg" id="linkMsg"></p><div id="linkOut"></div>
+    <h2 style="margin-top:24px">Disclosure writer</h2>
+    <label for="disclosurePlace">Where will it appear?</label><select id="disclosurePlace"><option>Video (spoken)</option><option>YouTube description</option><option>Etsy or blog post</option></select>
+    <button class="go" id="makeDisclosure">Write disclosure</button><div id="disclosureOut"></div>
+  </section>
+
+  <section class="panel" id="resources">
+    <h2>Creator resource directory</h2>
+    <p class="sub">Handy links for art, content, learning, privacy, and publishing.</p>
+    <div class="resource-tools">
+      <input id="resourceSearch" type="search" placeholder="Search resources" aria-label="Search resources">
+      <select id="resourceCategory" aria-label="Filter by category"></select>
+    </div>
+    <div class="resources" id="resourceOut"></div>
+    <div class="note">Resource availability and terms can change. Check each service before uploading or purchasing.</div>
+  </section>
+
+  <section class="panel" id="books">
+    <h2>My books</h2>
+    <label for="bookTitle">Title</label><input id="bookTitle" placeholder="Farm Coloring Book for Kids">
+    <div class="row"><div><label for="bookTheme">Theme</label><input id="bookTheme" placeholder="Farm"></div><div><label for="bookStatus">Status</label><select id="bookStatus"><option>Idea</option><option>Making pages</option><option>Uploaded</option><option>Live</option></select></div></div>
+    <label for="publishDate">Publish date (optional)</label><input id="publishDate" type="date">
+    <label for="bookNotes">Notes</label><textarea id="bookNotes" placeholder="Cover color, price, next edition ideas"></textarea>
+    <button class="go" id="saveBook">Save book</button><p class="msg" id="bookMsg"></p><div id="bookOut"></div>
+  </section>
+
+  <section class="panel" id="integrations">
+    <h2>All-platform plugin center</h2>
+    <p class="sub">Connect your creator workflow using validated plugins.</p>
+    <div class="resource-tools">
+      <input id="pluginSearch" type="search" placeholder="Search plugins" aria-label="Search plugins">
+      <select id="pluginFilter" aria-label="Filter plugins">
+        <option>All</option><option>Connected</option><option>Available</option><option>Official</option>
+      </select>
+    </div>
+    <div class="plugin-grid" id="pluginOut"></div>
+    <div class="note">Connections are local app settings. This app never stores passwords or API keys.</div>
+  </section>
+
+  <section class="panel" id="automation">
+    <h2>Publishing autopilot</h2>
+    <p class="sub">Prepare content once, route it for review, and open each official platform separately.</p>
+    <div class="automation-grid" id="platformOut"></div>
+
+    <h2 style="margin-top:24px">Approval queue</h2>
+    <label for="taskTitle">Task title</label>
+    <input id="taskTitle" placeholder="Farm coloring Short for YouTube">
+    <div class="row">
+      <div>
+        <label for="taskPlatform">Platform</label>
+        <select id="taskPlatform"><option>YouTube</option><option>GitHub</option><option>Facebook</option><option>TikTok</option><option>Amazon KDP</option></select>
+      </div>
+      <div>
+        <label for="taskDate">Publish date</label>
+        <input id="taskDate" type="date">
+      </div>
+    </div>
+    <label for="taskNotes">Content or publishing notes</label>
+    <textarea id="taskNotes" placeholder="Attach the final file, title, description, and any required disclosure"></textarea>
+    <button class="go" id="addTask">Queue task for approval</button>
+    <p class="msg" id="taskMsg"></p>
+    <div class="task-grid" id="taskOut"></div>
+
+    <h2 style="margin-top:24px">Payout and withdrawal readiness</h2>
+    <ul class="chk">
+      <li><label><input type="checkbox" id="payoutIdentity">Identity and account details are complete in the official platform</label></li>
+      <li><label><input type="checkbox" id="payoutTax">Required tax and payment forms are complete</label></li>
+      <li><label><input type="checkbox" id="payoutThreshold">Payment threshold and schedule have been confirmed</label></li>
+      <li><label><input type="checkbox" id="payoutSecurity">Two-factor security and recovery access are enabled</label></li>
+    </ul>
+    <button class="alt" id="openPayouts" style="margin-top:8px">Open official payout dashboards</button>
+    <div class="note">Never store passwords or bank details here. This app cannot withdraw money or bypass a platform's approval rules.</div>
+  </section>
+
+  <section class="panel" id="share">
+    <h2>Weekly summary</h2><p class="sub">Build a short report from your progress.</p>
+    <button class="go" id="makeSummary">Build summary</button>
+    <pre id="summaryOut" style="white-space:pre-wrap;font-size:14px"></pre>
+    <div id="summaryActions" style="display:none">
+      <button class="alt" id="copySummary">Copy summary</button>
+      <a id="whatsApp" class="alt" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Send in WhatsApp</a>
+      <button class="alt" id="copyAdvice" style="margin-left:6px">Copy AI advice prompt</button>
+    </div>
+  </section>
+
+  <section class="panel" id="rules">
+    <h2>Rules to follow</h2>
+    <ul><li>Mark kids' videos “Made for kids” in YouTube Studio.</li><li>Use original characters only.</li><li>Disclose AI-made art when uploading to KDP.</li><li>Disclose affiliate links in descriptions and videos.</li><li>Enter bank details only in official payout pages.</li><li>Check YouTube and KDP rules in their official dashboards.</li></ul>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const copy=async(text,button)=>{try{await navigator.clipboard.writeText(text);if(button){const old=button.textContent;button.textContent="Copied";setTimeout(()=>button.textContent=old,1200)}}catch(e){if(button)button.textContent="Select and copy"}};
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===b.dataset.tab));
+});
+const savedTheme=get("cb_theme","");
+if(savedTheme==="dark")document.documentElement.dataset.theme="dark";
+$("theme").onclick=()=>{
+  const dark=document.documentElement.dataset.theme==="dark";
+  if(dark)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme="dark";
+  put("cb_theme",dark?"light":"dark");
+};
+
+const SETS={
+"Farm":["cow","pig","chicken","tractor","red barn","sheep"],
+"Ocean":["whale","crab","sea turtle","octopus","starfish","seahorse"],
+"Jungle":["lion","monkey","elephant","parrot","giraffe","friendly snake"],
+"Dinosaurs":["T-rex","stegosaurus","triceratops","baby dinosaur hatching","volcano","dinosaur footprints"],
+"Vehicles":["fire truck","train","school bus","rocket","sailboat","digger"],
+"Halloween (friendly, not scary)":["smiling pumpkin","friendly ghost","black cat","cute bat","candy bucket","haunted house with a smile"],
+"Christmas":["snowman","Christmas tree","reindeer","gift box","gingerbread house","stocking"],
+"Easter and spring":["bunny","decorated egg","baby chick","flower pot","butterfly","rainy-day boots"],
+"Mixed animals (30 pages)":null};
+Object.keys(SETS).forEach(k=>$("themeSelect").add(new Option(k,k)));
+$("generate").onclick=()=>{
+  const custom=$("custom").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30);
+  let subjects=custom;
+  if(!subjects.length){const selected=SETS[$("themeSelect").value];subjects=selected?selected:Object.values(SETS).filter(Array.isArray).flat().slice(0,30)}
+  if(subjects.length<30&&subjects.length)subjects=Array.from({length:30},(_,i)=>subjects[i%subjects.length]);
+  else subjects=subjects.slice(0,30);
+  $("promptOut").innerHTML="";
+  subjects.forEach((subject,i)=>{
+    const prompt=`Black-and-white coloring page for kids, ${$("age").value}: a friendly cartoon ${subject}, clean bold outlines, large open areas to color, no shading, no grey, no text, plain white background`;
+    const row=document.createElement("div");row.className="p";
+    row.innerHTML=`<span>${i+1}. ${prompt}</span>`;
+    const button=document.createElement("button");button.className="alt";button.textContent="Copy";button.onclick=()=>copy(prompt,button);row.appendChild(button);$("promptOut").appendChild(row);
+  });
+  const all=document.createElement("button");all.className="go";all.textContent="Copy all prompts";all.onclick=()=>{
+    copy([...document.querySelectorAll("#promptOut .p span")].map(x=>x.textContent).join("\n"),all)
+  };$("promptOut").prepend(all);$("promptMsg").textContent=`${subjects.length} prompts ready.`;
+};
+
+const TASKS=["Pick one theme and age group","Write 30 page prompts","Generate and review every page","Add title and belong-to pages","Design the cover","Export the print-ready PDF","Upload to Amazon KDP","List the printable PDF on Etsy","Record one coloring video","Mark it “Made for kids”","Cut and schedule 2-3 Shorts","Add affiliate disclosures","Set up official payouts"];
+let done=get("cb_done",{});function drawLaunch(){const list=$("launchList");list.innerHTML="";let count=0;TASKS.forEach((task,i)=>{const li=document.createElement("li"),label=document.createElement("label"),check=document.createElement("input"),text=document.createElement("span");check.type="checkbox";check.checked=!!done[i];if(check.checked){count++;text.className="done"}text.textContent=task;check.onchange=()=>{done[i]=check.checked;put("cb_done",done);drawLaunch()};label.append(check,text);li.append(label);list.append(li)});$("launchBar").style.width=(count/TASKS.length*100)+"%";$("launchText").textContent=`${count} of ${TASKS.length} steps done`};drawLaunch();
+
+let entries=get("cb_inc",[]);$("date").valueAsDate=new Date();
+function drawIncome(){const rows=$("incomeRows");rows.innerHTML="";let earned=0,spent=0;entries.forEach((e,i)=>{const tr=document.createElement("tr");[e.d,e.s,(e.s==="Expense"? "-":"")+"$"+e.a.toFixed(2)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),del=document.createElement("button");del.className="alt";del.textContent="Delete";del.onclick=()=>{entries.splice(i,1);put("cb_inc",entries);drawIncome()};td.append(del);tr.append(td);rows.append(tr);e.s==="Expense"?spent+=e.a:earned+=e.a});$("total").textContent="$"+(earned-spent).toFixed(2);$("net").textContent=`Earned $${earned.toFixed(2)}, spent $${spent.toFixed(2)}`}
+$("addIncome").onclick=()=>{const a=parseFloat($("amount").value);if(!(a>0)){ $("incomeMsg").textContent="Enter an amount above 0.";return}entries.unshift({d:$("date").value||new Date().toISOString().slice(0,10),s:$("source").value,a});put("cb_inc",entries);$("amount").value="";$("incomeMsg").textContent="Entry added.";drawIncome()};drawIncome();
+
+function block(title,text){const out=$("videoOut"),wrap=document.createElement("div");wrap.className="block";const h=document.createElement("h3");h.textContent=title;const pre=document.createElement("pre");pre.textContent=text;const button=document.createElement("button");button.className="alt";button.textContent="Copy";button.onclick=()=>copy(text,button);wrap.append(h,pre,button);out.append(wrap)}
+$("makeVideo").onclick=()=>{$("videoOut").innerHTML="";const subject=$("colorSubject").value.trim()||"a friendly lion",supply=$("supply").value.trim(),link=$("bookLink").value.trim();block("Video script",`HOOK (0-5s): “Let’s color ${subject} together. Grab your crayons!”\n\nSTEP 1 (5-30s): Show the blank page and name the main parts.\n\nSTEP 2 (30-90s): Color slowly with calm music. Name each color aloud.\n\nSTEP 3 (90s-end): Show the finished page and ask a grown-up to subscribe.`+(supply?`\n\nSUPPLY MENTION: “I’m using ${supply}. Details are in the description.”`:""));block("Title ideas",`Color ${subject} with me | kids coloring\nHow to color ${subject} | easy for ages 3-6\nCalm coloring time: ${subject}`);block("Description",`Color ${subject} along with us!\n`+(link?`Get the full coloring book: ${link}\n`:"")+(supply?"Disclosure: some links below are affiliate links. I may earn a small commission at no extra cost to you.\n":"")+"\nThis video is made for kids.");block("Shorts captions",`1) 30 seconds, one page: ${subject} #coloring #kidsactivities #shorts\n2) Quiet-time activity: color ${subject} #quiettime #coloringpages\n3) Which color would you pick for ${subject}? #kidscrafts #shorts`)};
+$("makeListing").onclick=()=>{$("videoOut").innerHTML="";const theme=$("themeSelect").value.replace(/ \(.*\)/,""),age=$("age").value.split(",")[0];block("Book title",`${theme} Coloring Book for Kids: 30 Big, Simple Pages to Color`);block("Subtitle",`Easy, thick-line pictures for ${age} and quiet-time fun`);block("Keyword ideas",`coloring book for kids\ntoddler coloring book\n${theme.toLowerCase()} coloring pages\npreschool activity book\nquiet time activities for kids`);block("Description",`Hand your child crayons and let the fun begin! This book has 30 big, easy-to-color ${theme.toLowerCase()} pages with bold outlines made for small hands.\n\n• 30 single-sided pages\n• Thick lines and simple shapes\n• A belong-to page\n• Great for quiet time or gifts`)};
+
+$("calcRoyalty").onclick=()=>{const p=parseFloat($("price").value),c=parseFloat($("printCost").value);if(!(p>0)||!(c>=0)){ $("royaltyOut").textContent="Enter a list price and printing cost.";return}const r=.6*p-c;$("royaltyOut").textContent=r>0?`Estimated royalty at 60%: $${r.toFixed(2)} per book. 100 books: about $${(r*100).toFixed(2)}.`:`Estimated royalty: $${r.toFixed(2)}. Check the price and printing cost.`};
+$("makeCalendar").onclick=()=>{const cycle=["Make or review 5 pages","Fix any bad pages","Record one coloring video","Cut and post 2 Shorts","Update a listing","Check analytics and log income","Rest or plan next week"];$("calendarOut").innerHTML="";for(let d=1;d<=30;d++){const text=d===1?"Pick a theme and write 30 prompts":d===30?"Review the month and choose next theme":cycle[(d-2)%7];const row=document.createElement("div");row.className="p";row.innerHTML=`<span>Day ${d}: ${text}</span>`;$("calendarOut").append(row)}};
+$("planBundle").onclick=()=>{const n=parseInt($("bundleCount").value,10),p=parseFloat($("bundlePrice").value),d=parseFloat($("bundleDiscount").value)||0;if(!(n>=2)||!(p>0)){ $("bundleOut").textContent="Enter at least 2 books and a price each.";return}const total=n*p,bundle=total*(1-d/100);$("bundleOut").textContent=`${n} books at $${p.toFixed(2)} each is $${total.toFixed(2)}. At ${d}% off, price the bundle at $${bundle.toFixed(2)}; buyers save $${(total-bundle).toFixed(2)}.`};
+["monoKdp","monoYoutube","monoKids","monoTax","monoAffiliate","monoRights"].forEach(id=>{
+  $(id).checked=get("cb_"+id,false);
+  $(id).onchange=()=>put("cb_"+id,$(id).checked);
+});
+$("buildSalesPlan").onclick=()=>{
+  const theme=$("themeSelect").value;
+  $("salesPlanOut").textContent=`1) Publish 30 original ${theme.toLowerCase()} pages with a clear title and original cover.\n2) Create a KDP paperback or digital listing, confirm the preview, and disclose AI-assisted art where required.\n3) Post 3 parent-facing YouTube videos or Shorts per week, mark kids settings correctly, and add book links only in permitted placements.\n4) Add one verified affiliate supply recommendation with a visible disclosure.\n5) Check KDP, Etsy, YouTube, and affiliate reports weekly; stop weak channels and scale formats that convert.`;
+};
+["ytViews","ytRevenue","fbViews","fbRevenue","ttViews","ttRevenue"].forEach(id=>{
+  $(id).value=get("cb_"+id,0);
+  $(id).oninput=()=>put("cb_"+id,$(id).value);
+});
+$("calculateAudience").onclick=()=>{
+  const platforms=[
+    {views:+$("ytViews").value||0,revenue:+$("ytRevenue").value||0,share:"ytShare"},
+    {views:+$("fbViews").value||0,revenue:+$("fbRevenue").value||0,share:"fbShare"},
+    {views:+$("ttViews").value||0,revenue:+$("ttRevenue").value||0,share:"ttShare"}
+  ];
+  const totalViews=platforms.reduce((sum,p)=>sum+p.views,0);
+  const totalRevenue=platforms.reduce((sum,p)=>sum+p.revenue,0);
+  platforms.forEach(p=>{
+    const allocation=totalRevenue>0?p.revenue/totalRevenue*100:0;
+    $(p.share).textContent=`$${p.revenue.toFixed(2)} (${allocation.toFixed(1)}%)`;
+  });
+  $("audienceViews").textContent=totalViews.toLocaleString();
+  $("audienceRevenue").textContent="$"+totalRevenue.toFixed(2);
+};
+$("openPayoutPlatforms").onclick=()=>{
+  ["https://studio.youtube.com/","https://business.facebook.com/","https://www.tiktok.com/creator-center/"].forEach(url=>window.open(url,"_blank","noopener"));
+};
+
+const AUTO=["Batch-record 4 evergreen parent videos","Schedule uploads for the next 4 weeks","Add disclosure lines to every description","Put your own book link in the first line","Check once a month that links work","Review your top videos and make more like them","Check payout minimums and rules monthly"];
+let auto=get("cb_aff",{});
+function drawAuto(){
+  const list=$("autoList");
+  list.innerHTML="";
+  let count=0;
+  AUTO.forEach((task,i)=>{
+    const li=document.createElement("li");
+    const label=document.createElement("label");
+    const check=document.createElement("input");
+    const text=document.createElement("span");
+    check.type="checkbox";
+    check.checked=!!auto[i];
+    if(check.checked){
+      count++;
+      text.className="done";
+    }
+    text.textContent=task;
+    check.onchange=()=>{auto[i]=check.checked;put("cb_aff",auto);drawAuto()};
+    label.append(check,text);
+    li.append(label);
+    list.append(li);
+  });
+  $("autoBar").style.width=(count/AUTO.length*100)+"%";
+}
+drawAuto();
+$("estimate").onclick=()=>{const v=+$("views").value||0,cr=+$("clickRate").value||0,cv=+$("buyRate").value||0,o=+$("orderValue").value||0,cm=+$("commission").value||0;const clicks=v*cr/100,sales=clicks*cv/100,earn=sales*o*cm/100;$("estimateOut").textContent=`About ${Math.round(clicks)} clicks, ${sales.toFixed(1)} sales, $${earn.toFixed(2)} per month in commission.`};
+$("buildCampaign").onclick=()=>{
+  const title=$("campaignTitle").value.trim()||"Coloring book launch";
+  const book=$("campaignBook").value.trim()||"your coloring book";
+  const url=$("campaignUrl").value.trim();
+  const channels=[...$("campaignChannels").selectedOptions].map(option=>option.value);
+  if(!channels.length){$("campaignOut").textContent="Select at least one distribution channel.";return}
+  const patterns=[
+    "Teaser: reveal the cover and age range",
+    "Process: show 15 seconds of coloring",
+    "Proof: share 3 finished-page highlights",
+    "Parent guide: explain the quiet-time activity",
+    "Affiliate disclosure: recommend an approved supply",
+    "Offer: share the book link and launch value",
+    "Community: ask a question and collect comments",
+    "Reminder: repost the strongest result",
+    "Bundle: explain the book or printable pack",
+    "Review: summarize learning and prep for next month"
+  ];
+  const now=new Date();
+  for(let day=1;day<=30;day++){
+    const channel=channels[(day-1)%channels.length];
+    const pattern=patterns[(day-1)%patterns.length];
+    const date=new Date(now);date.setDate(now.getDate()+day-1);
+    publishingTasks.unshift({
+      title:`${title} — Day ${day}: ${pattern}`,
+      platform:channel==="Amazon"?"Amazon KDP":channel==="GitHub Pages"?"GitHub":channel,
+      date:date.toISOString().slice(0,10),
+      notes:`Promote ${book}.${url?` Link: ${url}`:""} Include a platform disclosure and a clear affiliate disclosure when applicable.`,
+      status:"Awaiting approval"
+    });
+  }
+  put("cb_publish_tasks",publishingTasks);
+  if(typeof drawPublishingTasks==="function")drawPublishingTasks();
+  $("campaignOut").textContent=`Created 30 approval-ready posts across ${channels.join(", ")}.`;
+};
+["githubOwnerApproval","githubProtectedBranch","githubSecrets"].forEach(id=>{
+  $(id).checked=get("cb_"+id,false);
+  $(id).onchange=()=>put("cb_"+id,$(id).checked);
+});
+$("openGitHubAuth").onclick=()=>{
+  const repo=$("githubRepository").value.trim();
+  window.open(repo&&repo.includes("/")?`https://github.com/${repo}/settings/actions`:"https://github.com/settings/applications","_blank","noopener");
+};
+let links=get("cb_links",[]);
+function drawLinks(){
+  const out=$("linkOut");
+  out.innerHTML="";
+  links.forEach((e,i)=>{
+    const row=document.createElement("div");
+    row.className="p";
+    const text=document.createElement("span");
+    text.textContent=`${e.p} (${e.g}): ${e.l}`;
+    const actions=document.createElement("div");
+    const copyButton=document.createElement("button");
+    copyButton.className="alt";
+    copyButton.textContent="Copy";
+    copyButton.onclick=()=>copy(e.l,copyButton);
+    const del=document.createElement("button");
+    del.className="alt";
+    del.textContent="Delete";
+    del.style.marginLeft="6px";
+    del.onclick=()=>{links.splice(i,1);put("cb_links",links);drawLinks()};
+    actions.append(copyButton,del);
+    row.append(text,actions);
+    out.append(row);
+  });
+}
+$("saveLink").onclick=()=>{const p=$("linkProduct").value.trim(),g=$("linkProgram").value.trim(),l=$("linkUrl").value.trim();if(!p||!l){$("linkMsg").textContent="Enter a product and a link.";return}links.unshift({p,g:g||"program",l});put("cb_links",links);$("linkProduct").value="";$("linkProgram").value="";$("linkUrl").value="";$("linkMsg").textContent="Link saved.";drawLinks()};drawLinks();
+$("makeDisclosure").onclick=()=>{const place=$("disclosurePlace").value;const text=place==="Video (spoken)"?"Quick note: some of the links I mention are affiliate links, so I may earn a small commission if you buy, at no extra cost to you.":place==="YouTube description"?"Disclosure: some links in this description are affiliate links. I may earn a small commission at no extra cost to you.":"This page contains affiliate links. If you buy through them, I may earn a small commission at no extra cost to you.";const out=$("disclosureOut");out.innerHTML="";const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=text;const button=document.createElement("button");button.className="alt";button.textContent="Copy";button.onclick=()=>copy(text,button);out.append(pre,button)};
+
+const RESOURCES=[
+  {category:"AI",name:"Artificial Intelligence",url:"https://github.com/fmhy/FMHY/wiki/Artificial-Intelligence",detail:"Chatbots, image tools, generators, and prompt resources"},
+  {category:"Image",name:"Image Generators",url:"https://github.com/fmhy/FMHY/wiki/Artificial-Intelligence",detail:"Creative and AI image generation directories"},
+  {category:"Video",name:"Video & Animation",url:"https://github.com/fmhy/FMHY/wiki/Streaming",detail:"Video tools and media references"},
+  {category:"Education",name:"Educational",url:"https://github.com/fmhy/FMHY/wiki/Educational",detail:"Courses, learning resources, and documentaries"},
+  {category:"Tools",name:"Internet & System Tools",url:"https://www.reddit.com/r/FREEMEDIAHECKYEAH/wiki/tools-index",detail:"Browsers, utilities, storage, and system tools"},
+  {category:"Privacy",name:"Adblocking & Privacy",url:"https://github.com/fmhy/FMHY/wiki/Adblock",detail:"Privacy, VPN, proxy, antivirus, and adblocking guides"},
+  {category:"Publishing",name:"Amazon KDP",url:"https://kdp.amazon.com/",detail:"Official print and Kindle publishing dashboard"},
+  {category:"Publishing",name:"Etsy",url:"https://www.etsy.com/sell",detail:"Official printable and digital product marketplace"},
+  {category:"Content",name:"YouTube Studio",url:"https://studio.youtube.com/",detail:"Official video publishing, monetization, and kids settings"},
+  {category:"Media",name:"Music & Podcasts",url:"https://github.com/fmhy/FMHY/wiki/Music",detail:"Streaming, audio, podcasts, and radio resources"},
+  {category:"Books",name:"Books & Reading",url:"https://github.com/fmhy/FMHY/wiki/Reading",detail:"Books, comics, magazines, and reading resources"},
+  {category:"Learning",name:"Selfhosting Guide",url:"https://fmhy.net/other/selfhosting",detail:"Tools and guides for running your own services"},
+  {category:"Learning",name:"Beginners Guide",url:"https://fmhy.net/beginners-guide",detail:"Overview of free media and internet resources"},
+  {category:"Community",name:"FMHY Discord",url:"https://rentry.co/fmhy-invite",detail:"Community support and recommendations"},
+  {category:"Updates",name:"FMHY Changelog",url:"https://www.reddit.com/r/FREEMEDIAHECKYEAH/comments/1pl8vl0/fmhy_changelog/",detail:"Recent additions and updates"},
+  {category:"Tools",name:"Search FMHY",url:"https://redd.it/105xraz",detail:"Search the complete FMHY collection"}
+];
+const resourceCategories=["All",...new Set(RESOURCES.map(r=>r.category))];
+resourceCategories.forEach(category=>$("resourceCategory").add(new Option(category,category)));
+function drawResources(){
+  const query=$("resourceSearch").value.trim().toLowerCase();
+  const category=$("resourceCategory").value;
+  const matches=RESOURCES.filter(r=>(category==="All"||r.category===category)&&(!query||(`${r.name} ${r.category} ${r.detail}`).toLowerCase().includes(query)));
+  const out=$("resourceOut");
+  out.innerHTML="";
+  if(!matches.length){const empty=document.createElement("p");empty.className="msg";empty.textContent="No matching resources.";out.append(empty);return}
+  matches.forEach(r=>{
+    const card=document.createElement("article");
+    card.className="resource";
+    const category=document.createElement("small");
+    category.textContent=r.category;
+    const link=document.createElement("a");
+    link.href=r.url;
+    link.target="_blank";
+    link.rel="noopener";
+    link.textContent=r.name;
+    const detail=document.createElement("div");
+    detail.textContent=r.detail;
+    detail.style.fontSize="13px";
+    card.append(category,link,detail);
+    out.append(card);
+  });
+}
+$("resourceSearch").oninput=drawResources;
+$("resourceCategory").onchange=drawResources;
+drawResources();
+
+const PLUGINS=[
+  {id:"kdp",name:"Amazon KDP",category:"Publishing",official:true,detail:"Track print projects and open the official publishing dashboard.",url:"https://kdp.amazon.com/"},
+  {id:"etsy",name:"Etsy",category:"Marketplace",official:true,detail:"Manage printable product listings and shop links.",url:"https://www.etsy.com/sell"},
+  {id:"youtube",name:"YouTube Studio",category:"Video",official:true,detail:"Scheduling, monetization, rights, and kids settings.",url:"https://studio.youtube.com/"},
+  {id:"canva",name:"Canva",category:"Design",official:true,detail:"Open your design workspace for covers and social assets.",url:"https://www.canva.com/"},
+  {id:"amazon-affiliates",name:"Amazon Associates",category:"Affiliate",official:true,detail:"Manage product links and affiliate reporting.",url:"https://affiliate-program.amazon.com/"},
+  {id:"whatsapp",name:"WhatsApp",category:"Messaging",official:true,detail:"Prepare and share weekly summaries through WhatsApp.",url:"https://wa.me/"},
+  {id:"google-drive",name:"Google Drive",category:"Storage",official:true,detail:"A shortcut for organizing exports and source assets.",url:"https://drive.google.com/"},
+  {id:"chatgpt",name:"AI Advisor",category:"AI",official:false,detail:"Copy a prepared advice prompt into an AI assistant.",url:"https://chatgpt.com/"}
+];
+let pluginConnections=get("cb_plugins",{});
+function drawPlugins(){
+  const query=$("pluginSearch").value.trim().toLowerCase();
+  const filter=$("pluginFilter").value;
+  const out=$("pluginOut");
+  out.innerHTML="";
+  const matches=PLUGINS.filter(p=>{
+    const connected=!!pluginConnections[p.id];
+    const matchesQuery=!query||(`${p.name} ${p.category} ${p.detail}`).toLowerCase().includes(query);
+    const matchesFilter=filter==="All"||(filter==="Connected"&&connected)||(filter==="Available"&&!connected)||(filter==="Official"&&p.official);
+    return matchesQuery&&matchesFilter;
+  });
+  if(!matches.length){const empty=document.createElement("p");empty.className="msg";empty.textContent="No matching plugins.";out.append(empty);return}
+  matches.forEach(p=>{
+    const connected=!!pluginConnections[p.id];
+    const card=document.createElement("article");
+    card.className="plugin"+(connected?" connected":"");
+    const head=document.createElement("div");head.className="plugin-head";
+    const name=document.createElement("div");name.className="plugin-name";name.textContent=p.name;
+    const badge=document.createElement("span");badge.className="badge"+(p.official?"":" pending");badge.textContent=p.official?"Validated":"Community";
+    head.append(name,badge);
+    const detail=document.createElement("p");detail.textContent=p.detail;
+    const open=document.createElement("a");open.className="alt";open.target="_blank";open.rel="noopener";open.href=p.url;open.textContent="Open";open.style.textDecoration="none";
+    const button=document.createElement("button");button.className="alt";button.style.marginLeft="6px";button.textContent=connected?"Disconnect":"Connect";
+    button.onclick=()=>{if(connected)delete pluginConnections[p.id];else pluginConnections[p.id]={name:p.name,connectedAt:new Date().toISOString()};put("cb_plugins",pluginConnections);drawPlugins()};
+    card.append(head,detail,open,button);
+    out.append(card);
+  });
+}
+$("pluginSearch").oninput=drawPlugins;
+$("pluginFilter").onchange=drawPlugins;
+drawPlugins();
+
+const PUBLISHING_PLATFORMS=[
+  {name:"YouTube",category:"Video publishing",url:"https://studio.youtube.com/",review:"https://www.youtube.com/account_advanced"},
+  {name:"GitHub",category:"Code and automation",url:"https://github.com/new",review:"https://github.com/settings/applications"},
+  {name:"Facebook",category:"Social publishing",url:"https://business.facebook.com/latest/home",review:"https://www.facebook.com/help/"},
+  {name:"TikTok",category:"Short-form publishing",url:"https://www.tiktok.com/creator-center/",review:"https://www.tiktok.com/account/settings"},
+  {name:"Amazon KDP",category:"Book publishing",url:"https://kdp.amazon.com/",review:"https://kdp.amazon.com/en_US/help/topic/G200634350"}
+];
+let publishingTasks=get("cb_publish_tasks",[]);
+function drawPlatforms(){
+  const out=$("platformOut");out.innerHTML="";
+  PUBLISHING_PLATFORMS.forEach(p=>{
+    const card=document.createElement("article");card.className="platform";
+    const name=document.createElement("div");name.className="platform-name";name.textContent=p.name;
+    const category=document.createElement("small");category.textContent=p.category;
+    const status=document.createElement("div");status.className="status";status.style.margin="6px 0";status.textContent="Authorization required";
+    const open=document.createElement("a");open.className="alt";open.href=p.url;open.target="_blank";open.rel="noopener";open.textContent="Open platform";open.style.textDecoration="none";
+    const review=document.createElement("a");review.className="alt";review.href=p.review;review.target="_blank";review.rel="noopener";review.textContent="Review settings";review.style.marginLeft="6px";review.style.textDecoration="none";
+    card.append(name,category,status,open,review);out.append(card);
+  });
+}
+function drawPublishingTasks(){
+  const out=$("taskOut");out.innerHTML="";
+  if(!publishingTasks.length){const empty=document.createElement("p");empty.className="msg";empty.textContent="No publishing tasks yet.";out.append(empty);return}
+  publishingTasks.forEach((task,i)=>{
+    const card=document.createElement("article");card.className="task";
+    const title=document.createElement("strong");title.textContent=task.title;
+    const meta=document.createElement("small");meta.textContent=`${task.platform} • ${task.date||"No date"} • ${task.status}`;
+    const notes=document.createElement("div");notes.style.fontSize="13px";notes.style.margin="6px 0";notes.textContent=task.notes||"No notes";
+    const actions=document.createElement("div");
+    if(task.status==="Awaiting approval"){
+      const approve=document.createElement("button");approve.className="alt";approve.textContent="Approve";approve.onclick=()=>{task.status="Approved";put("cb_publish_tasks",publishingTasks);drawPublishingTasks()};
+      actions.append(approve);
+    }else if(task.status==="Approved"){
+      const complete=document.createElement("button");complete.className="alt";complete.textContent="Mark completed";complete.onclick=()=>{task.status="Completed";put("cb_publish_tasks",publishingTasks);drawPublishingTasks()};
+      actions.append(complete);
+    }
+    const remove=document.createElement("button");remove.className="alt";remove.textContent="Delete";remove.style.marginLeft="6px";remove.onclick=()=>{publishingTasks.splice(i,1);put("cb_publish_tasks",publishingTasks);drawPublishingTasks()};
+    actions.append(remove);
+    card.append(title,meta,notes,actions);out.append(card);
+  });
+}
+$("addTask").onclick=()=>{
+  const title=$("taskTitle").value.trim();
+  if(!title){$("taskMsg").textContent="Enter a task title.";return}
+  publishingTasks.unshift({title,platform:$("taskPlatform").value,date:$("taskDate").value,notes:$("taskNotes").value.trim(),status:"Awaiting approval"});
+  put("cb_publish_tasks",publishingTasks);
+  $("taskTitle").value="";$("taskNotes").value="";$("taskMsg").textContent="Task queued for approval.";
+  drawPublishingTasks();
+};
+["payoutIdentity","payoutTax","payoutThreshold","payoutSecurity"].forEach(id=>{
+  $(id).checked=get("cb_"+id,false);
+  $(id).onchange=()=>put("cb_"+id,$(id).checked);
+});
+$("openPayouts").onclick=()=>{
+  ["https://studio.youtube.com/","https://kdp.amazon.com/","https://affiliate-program.amazon.com/","https://www.etsy.com/your/shop/payment-settings"].forEach(url=>window.open(url,"_blank","noopener"));
+};
+drawPlatforms();
+drawPublishingTasks();
+
+const statuses=["Idea","Making pages","Uploaded","Live"];let books=get("cb_books",[]);
+function drawBooks(){const out=$("bookOut");out.innerHTML="";if(!books.length){out.innerHTML='<p class="msg">No books yet.</p>';return}books.forEach((b,i)=>{const wrap=document.createElement("div");wrap.className="book";const title=document.createElement("strong");title.textContent=b.t;const meta=document.createElement("small");meta.textContent=`${b.th?b.th+" • ":""}${b.d?"Publish "+b.d:"No date set"}`;const status=document.createElement("select");status.style.width="auto";status.style.marginTop="6px";statuses.forEach(s=>status.add(new Option(s,s)));status.value=b.s;status.onchange=()=>{b.s=status.value;put("cb_books",books)};const del=document.createElement("button");del.className="alt";del.textContent="Delete";del.style.marginLeft="8px";del.onclick=()=>{books.splice(i,1);put("cb_books",books);drawBooks()};wrap.append(title,meta);if(b.n){const notes=document.createElement("div");notes.style.fontSize="14px";notes.textContent=b.n;wrap.append(notes)}wrap.append(status,del);out.append(wrap)})}
+$("saveBook").onclick=()=>{const t=$("bookTitle").value.trim();if(!t){$("bookMsg").textContent="Enter a title.";return}books.unshift({t,th:$("bookTheme").value.trim(),s:$("bookStatus").value,d:$("publishDate").value,n:$("bookNotes").value.trim()});put("cb_books",books);$("bookTitle").value="";$("bookTheme").value="";$("publishDate").value="";$("bookNotes").value="";$("bookMsg").textContent="Book saved.";drawBooks()};drawBooks();
+
+let lastSummary="";
+$("makeSummary").onclick=()=>{let checked=0;TASKS.forEach((t,i)=>{if(done[i])checked++});let earned=0,spent=0;entries.forEach(e=>e.s==="Expense"?spent+=e.a:earned+=e.a);const by={};books.forEach(b=>{by[b.s]=(by[b.s]||0)+1});const states=statuses.map(s=>`${s}: ${by[s]||0}`).join(", ");const connectedPlugins=Object.keys(get("cb_plugins",{})).length;lastSummary=`Coloring book weekly summary\nLaunch checklist: ${checked} of ${TASKS.length} steps done\nEarned: $${earned.toFixed(2)}, spent: $${spent.toFixed(2)}, net: $${(earned-spent).toFixed(2)}\nBooks: ${states}\nAffiliate links saved: ${links.length}\nConnected plugins: ${connectedPlugins}`;$("summaryOut").textContent=lastSummary;$("summaryActions").style.display="block";$("whatsApp").href="https://wa.me/?text="+encodeURIComponent(lastSummary)};
+$("copySummary").onclick=()=>copy(lastSummary,$("copySummary"));
+const advice=()=>`I run a kids’ coloring book business (KDP, Etsy, YouTube, affiliate links). Here is my weekly summary:\n${lastSummary}\n\nGive me 3 specific next steps for this week, and flag any current compliance checks for kids’ content and affiliate disclosures.`;
+$("copyAdvice").onclick=()=>copy(advice(),$("copyAdvice"));
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("/sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
